@@ -21,6 +21,8 @@ namespace C_Module3
             Task1(db, "невролог");
             Task2(db, 1996);
             Task3(db);
+            Console.WriteLine("==========");
+            Task5(db);
         }
 
         static void Task1(ClinicContext db, string specialty)
@@ -90,5 +92,25 @@ namespace C_Module3
                 Console.WriteLine($"{item.Name}: сума={item.SumCost}, сер={item.AvgCost?.ToString("F2") ?? "—"}, мін={item.MinCost?.ToString() ?? "—"}, макс={item.MaxCost?.ToString() ?? "—"}");
         }
 
+        static void Task5(ClinicContext db)
+        {
+            var result = db.Patients
+                .GroupJoin(
+                    db.Appointments,
+                    p => p.Id,
+                    a => a.PatientId,
+                    (p, appts) => new
+                    {
+                        p.Id,
+                        p.Name,
+                        FirstVisit = appts.Min(a => (DateTime?)a.AppointmentDate),
+                        LastVisit = appts.Max(a => (DateTime?)a.AppointmentDate)
+                    }
+                )
+                .ToList();
+
+            foreach (var item in result)
+                Console.WriteLine($"{item.Name}: перший={item.FirstVisit?.ToString("yyyy-MM-dd HH:mm") ?? "—"}, останній={item.LastVisit?.ToString("yyyy-MM-dd HH:mm") ?? "—"}");
+        }
     }
 }
