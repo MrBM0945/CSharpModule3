@@ -3,7 +3,8 @@
 ## Аудит LINQ-коду
 
 | Проблемний рядок(-ки) коду | Доказ | Виправлення | Пояснення (чому це спрацює) |
-| :--- | :--- | :--- | :--- |
-| Lorem ipsum 1 | Lorem ipsum 1 | Lorem ipsum 1 | Lorem ipsum 1 |
-| Lorem ipsum 2 | Lorem ipsum 2 | Lorem ipsum 2 | Lorem ipsum 2 |
-| Lorem ipsum 3 | Lorem ipsum 3 | Lorem ipsum 3 | Lorem ipsum 3 |
+| --- | --- | --- | --- |
+| Звіт 1:<br>`.Join(apps, d => d.Id, a => a.DoctorId, ...)` | Кравець Д.О. (id=7) і Лисенко В.Ю. (id=8) мають 0 прийомів у `appointments`, тому через `Join` вони взагалі зникають зі звіту. | Використати `.GroupJoin(apps, d => d.Id, a => a.DoctorId, (d, g) => ...)` | `GroupJoin` працює як `LEFT JOIN` — він зберігає всіх лікарів, навіть якщо їхня група прийомів `g` порожня (`Count = 0`). |
+| Звіт 2:<br>`.OrderByDescending(x => x.Patients)`<br>`.Take(n);` | Мельник (id=2), Шевченко (id=3) і Бондар (id=4) мають по 3 унікальні пацієнти. При `Take(3)` Бондар вилітає, хоча за алфавітом має бути 2-ю (перед Мельник і Шевченко). | `.OrderByDescending(x => x.Patients)`<br>`.ThenBy(x => x.Name)`<br>`.Take(n);` | `ThenBy(x => x.Name)` при однаковій кількості пацієнтів впорядкує лікарів за алфавітом перед тим, як `Take(n)` візьме перших `n`. |
+| Звіт 3:<br>`.GroupBy(p => p.Name)`<br>`.Select(g => new { Name = g.Key, Visits = apps.Count(a => g.Any(p => p.Id == a.PatientId)) })` | У базі є двоє різних пацієнтів Петренко Андрій (`id=1`: 3 візити, `id=2`: 2 візити). `GroupBy(p => p.Name)` зливає їх в один рядок: `Петренко Андрій: 5 візитів`. | Прибрати `GroupBy(p => p.Name)` і зробити:<br>`_repo.GetPatients().GroupJoin(apps, p => p.Id, a => a.PatientId, (p, g) => new { p.Name, Visits = g.Count() })` | `GroupJoin` по унікальному `p.Id` обробляє кожного пацієнта окремо (навіть із однаковими ПІБ) і зберігає тих, у кого 0 візитів. |
+| Звіт 4:<br>`.Where(a => a.Date >= from && a.Date <= to)` | `new DateTime(2025, 3, 31)` — це `00:00:00`. Тому прийоми `#4` (`31.03 10:00`, `300.00`) і `#8` (`31.03 14:30`, `1000.00`) відсікаються (кількість менша на 2, сума менша на `1300.00` грн). | `.Where(a => a.Date.Date >= from.Date && a.Date.Date <= to.Date)` | Властивість `.Date` відкидає години й хвилини, тому порівнюються чисті дати (`2025-03-31 <= 2025-03-31`) і весь останній день потрапляє у вибірку. |
