@@ -23,6 +23,8 @@ namespace C_Module3
             Task3(db);
             Console.WriteLine("==========");
             Task5(db);
+            Console.WriteLine("==========");
+            Task6(db);
         }
 
         static void Task1(ClinicContext db, string specialty)
@@ -111,6 +113,24 @@ namespace C_Module3
 
             foreach (var item in result)
                 Console.WriteLine($"{item.Name}: перший={item.FirstVisit?.ToString("yyyy-MM-dd HH:mm") ?? "—"}, останній={item.LastVisit?.ToString("yyyy-MM-dd HH:mm") ?? "—"}");
+        }
+
+        static void Task6(ClinicContext db)
+        {
+            var result = db.Appointments
+                .GroupBy(a => new { a.AppointmentDate.Year, a.AppointmentDate.Month })
+                .Select(g => new
+                {
+                    g.Key.Year,
+                    g.Key.Month,
+                    AppointmentsCount = g.Count(),
+                    TotalCost = g.Sum(a => a.Cost) ?? 0m
+                })
+                .OrderByDescending(x => x.TotalCost)
+                .ToList();
+
+            foreach (var item in result)
+                Console.WriteLine($"{item.Year}-{item.Month:D2}: прийомів={item.AppointmentsCount}, сума={item.TotalCost:F2}");
         }
     }
 }
