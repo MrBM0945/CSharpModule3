@@ -20,6 +20,7 @@ namespace C_Module3
 
             Task1(db, "невролог");
             Task2(db, 1996);
+            Task3(db);
         }
 
         static void Task1(ClinicContext db, string specialty)
@@ -64,6 +65,29 @@ namespace C_Module3
 
             foreach (var kv in result)
                 Console.WriteLine($"{kv.Key}: {kv.Value} візитів");
+        }
+
+        static void Task3(ClinicContext db)
+        {
+            var result = db.Doctors
+                .GroupJoin(
+                    db.Appointments,
+                    d => d.Id,
+                    a => a.DoctorId,
+                    (d, appts) => new
+                    {
+                        d.Id,
+                        d.Name,
+                        SumCost = appts.Sum(a => a.Cost) ?? 0m,
+                        AvgCost = appts.Average(a => a.Cost),
+                        MinCost = appts.Min(a => a.Cost),
+                        MaxCost = appts.Max(a => a.Cost)
+                    }
+                )
+                .ToList();
+
+            foreach (var item in result)
+                Console.WriteLine($"{item.Name}: сума={item.SumCost}, сер={item.AvgCost?.ToString("F2") ?? "—"}, мін={item.MinCost?.ToString() ?? "—"}, макс={item.MaxCost?.ToString() ?? "—"}");
         }
 
     }
