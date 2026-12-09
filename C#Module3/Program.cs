@@ -17,14 +17,19 @@ namespace C_Module3
             Console.WriteLine(db.Database.CanConnect()
                 ? "Підключення до БД успішне!"
                 : "Не вдалося підключитися до БД.");
-
+            
+            Console.WriteLine("==========");
             Task1(db, "невролог");
+            Console.WriteLine("==========");
             Task2(db, 1996);
+            Console.WriteLine("==========");
             Task3(db);
             Console.WriteLine("==========");
             Task5(db);
             Console.WriteLine("==========");
             Task6(db);
+            Console.WriteLine("==========");
+            Task7(db, "терапевт", "хірург", "офтальмолог");
         }
 
         static void Task1(ClinicContext db, string specialty)
@@ -131,6 +136,24 @@ namespace C_Module3
 
             foreach (var item in result)
                 Console.WriteLine($"{item.Year}-{item.Month:D2}: прийомів={item.AppointmentsCount}, сума={item.TotalCost:F2}");
+        }
+
+        static void Task7(ClinicContext db, string spec1, string spec2, string excludedSpec)
+        {
+            var result = (from a in db.Appointments
+                          join d in db.Doctors on a.DoctorId equals d.Id
+                          join p in db.Patients on a.PatientId equals p.Id
+                          select new { p.Id, p.Name, d.Specialty })
+                         .ToList()
+                         .GroupBy(x => new { x.Id, x.Name })
+                         .Where(g => g.Any(x => x.Specialty == spec1)
+                                  && g.Any(x => x.Specialty == spec2)
+                                  && !g.Any(x => x.Specialty == excludedSpec))
+                         .Select(g => new { g.Key.Id, g.Key.Name })
+                         .ToList();
+
+            foreach (var p in result)
+                Console.WriteLine($"{p.Id}: {p.Name}");
         }
     }
 }
