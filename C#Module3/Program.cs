@@ -17,6 +17,9 @@ namespace C_Module3
             Console.WriteLine(db.Database.CanConnect()
                 ? "Підключення до БД успішне!"
                 : "Не вдалося підключитися до БД.");
+
+            Task1(db, "невролог");
+            Task2(db, 1996);
         }
 
         static void Task1(ClinicContext db, string specialty)
@@ -42,5 +45,26 @@ namespace C_Module3
             foreach (var item in result)
                 Console.WriteLine($"{item.Name} ({item.Specialty}) — пацієнтів: {item.PatientCount}");
         }
+
+        static void Task2(ClinicContext db, short yearAfter)
+        {
+            var result = db.Patients
+                .Where(p => p.BirthYear > yearAfter)
+                .GroupJoin(
+                    db.Appointments,
+                    p => p.Id,
+                    a => a.PatientId,
+                    (p, appts) => new
+                    {
+                        p.Name,
+                        VisitsCount = appts.Count()
+                    }
+                )
+                .ToDictionary(x => x.Name, x => x.VisitsCount);
+
+            foreach (var kv in result)
+                Console.WriteLine($"{kv.Key}: {kv.Value} візитів");
+        }
+
     }
 }
